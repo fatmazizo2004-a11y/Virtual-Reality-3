@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Night Bedroom with A-Frame</title>
+  <title>Interactive Interior Design</title>
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
   <script>
     AFRAME.registerComponent('room-move', {
@@ -11,18 +11,18 @@
         this.keys = {}; this.stick = { x: 0, y: 0 }; this.dir = new THREE.Vector3();
         const scene = this.el.sceneEl;
 
-        // أزرار اللمس: تتحرك طول ما انت ضاغط
+        // Touch buttons: move while pressed
         document.querySelectorAll('#pad button').forEach(b => {
           const set = v => () => this.keys[b.dataset.k] = v;
           b.addEventListener('pointerdown', set(true));
           ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, set(false)));
         });
 
-        // عصا التحكم في نضارات VR
+        // Thumbstick on VR headsets
         document.querySelectorAll('[laser-hand]').forEach(h =>
           h.addEventListener('thumbstickmoved', e => this.stick = { x: e.detail.x, y: e.detail.y }));
 
-        // الانتقال بالنظر على الدواير
+        // Gaze teleport on the circles
         document.querySelectorAll('.spot').forEach(spot =>
           spot.addEventListener('click', () => {
             if (!scene.is('vr-mode')) return;
@@ -48,7 +48,7 @@
         const step = 1.8 * Math.min(delta, 50) / 1000;
         rig.x += (-this.dir.x * f + this.dir.z * r) * step;
         rig.z += (-this.dir.z * f - this.dir.x * r) * step;
-        // منع الخروج من الأوضة
+        // Keep the player inside the room
         rig.x = THREE.MathUtils.clamp(rig.x + cam.position.x, -2.7, 2.7) - cam.position.x;
         rig.z = THREE.MathUtils.clamp(rig.z + cam.position.z, -4.7, 0.7) - cam.position.z;
       }
@@ -59,39 +59,47 @@
       grid-template-columns: repeat(3, 60px); grid-auto-rows: 60px; gap: 6px; }
     #pad button { font-size: 24px; border: 0; border-radius: 14px; background: #ffffffcc;
       touch-action: none; user-select: none; -webkit-user-select: none; }
+    #panel { position: fixed; top: 12px; right: 12px; z-index: 10; width: 190px; padding: 10px;
+      max-height: 75%; overflow: auto; border-radius: 14px; background: #ffffffe6; color: #22223A;
+      font: 14px sans-serif; }
+    #panel summary { font-weight: bold; cursor: pointer; }
+    #panel p { margin: 8px 0 4px; }
+    #panel button { width: 100%; margin-top: 8px; padding: 8px; border: 0; border-radius: 8px;
+      background: #22223A; color: #fff; cursor: pointer; }
+    #panel .dot { width: 32px; height: 32px; margin: 0 6px 0 0; border-radius: 50%; }
   </style>
 </head>
 <body>
   <a-scene background="color: #0F1830">
 
-    <!-- الإضاءة -->
+    <!-- Lighting -->
     <a-entity light="type: ambient; color: #B9C2E0; intensity: 1.4"></a-entity>
     <a-entity light="type: directional; color: #9DB4FF; intensity: 0.5" position="-2 3 1"></a-entity>
 
-    <!-- الأرضية والسقف والحوائط -->
+    <!-- Floor, ceiling and walls -->
     <a-box position="0 -0.05 -2" width="6" height="0.1" depth="6" color="#8A5A3B"></a-box>
     <a-box position="0 3.05 -2" width="6" height="0.1" depth="6" color="#D9D4E3"></a-box>
-    <a-box position="0 1.5 -5.05" width="6" height="3" depth="0.1" color="#31466B"></a-box>
-    <a-box position="0 1.5 1.05" width="6" height="3" depth="0.1" color="#8E9BBE"></a-box>
-    <a-box position="-3.05 1.5 -2" width="0.1" height="3" depth="6" color="#8E9BBE"></a-box>
-    <a-box position="3.05 1.5 -2" width="0.1" height="3" depth="6" color="#8E9BBE"></a-box>
+    <a-box class="back" position="0 1.5 -5.05" width="6" height="3" depth="0.1" color="#31466B"></a-box>
+    <a-box class="wall" position="0 1.5 1.05" width="6" height="3" depth="0.1" color="#8E9BBE"></a-box>
+    <a-box class="wall" position="-3.05 1.5 -2" width="0.1" height="3" depth="6" color="#8E9BBE"></a-box>
+    <a-box class="wall" position="3.05 1.5 -2" width="0.1" height="3" depth="6" color="#8E9BBE"></a-box>
 
-    <!-- السجادة -->
+    <!-- Rug -->
     <a-cylinder position="0.2 0.01 -2.4" radius="1.3" height="0.02" color="#D9A441"></a-cylinder>
     <a-cylinder position="0.2 0.02 -2.4" radius="1" height="0.02" color="#EFE3C8"></a-cylinder>
 
-    <!-- السرير -->
+    <!-- Bed -->
     <a-entity id="bed" position="1.3 0 -3.8">
       <a-box position="0 0.2 0" width="2" height="0.4" depth="2.4" color="#4A2E22"></a-box>
       <a-box position="0 0.5 0" width="1.9" height="0.22" depth="2.3" color="#F4F1EC"></a-box>
-      <a-box position="0 0.63 0.4" width="1.95" height="0.1" depth="1.5" color="#B8475A"></a-box>
+      <a-box id="cover" position="0 0.63 0.4" width="1.95" height="0.1" depth="1.5" color="#B8475A"></a-box>
       <a-box position="0 0.8 -1.16" width="2.1" height="1.2" depth="0.1" color="#4A2E22"></a-box>
       <a-box position="-0.45 0.68 -0.8" rotation="12 0 0" width="0.7" height="0.16" depth="0.45" color="#FFFFFF"></a-box>
       <a-box position="0.45 0.68 -0.8" rotation="12 0 0" width="0.7" height="0.16" depth="0.45" color="#FFFFFF"></a-box>
     </a-entity>
 
-    <!-- الكومودينو والأباجورة -->
-    <a-entity position="-0.15 0 -4.65">
+    <!-- Nightstand and lamp -->
+    <a-entity id="nightstand" position="-0.15 0 -4.65">
       <a-box position="0 0.3 0" width="0.6" height="0.6" depth="0.5" color="#6B4330"></a-box>
       <a-sphere position="0 0.38 0.27" radius="0.035" color="#D9A441"></a-sphere>
       <a-cylinder position="0 0.75 0" radius="0.04" height="0.3" color="#D9A441"></a-cylinder>
@@ -100,21 +108,21 @@
       <a-entity position="0 1 0.25" light="type: point; color: #FFB45E; intensity: 4; distance: 6"></a-entity>
     </a-entity>
 
-    <!-- الدولاب -->
-    <a-entity position="-2.1 0 -4.65">
+    <!-- Wardrobe -->
+    <a-entity id="wardrobe" position="-2.1 0 -4.65">
       <a-box position="0 1.1 0" width="1.5" height="2.2" depth="0.6" color="#6B4330"></a-box>
       <a-box position="0 1.1 0.31" width="0.03" height="2.1" depth="0.02" color="#2E1B12"></a-box>
       <a-sphere position="-0.12 1.1 0.34" radius="0.04" color="#D9A441"></a-sphere>
       <a-sphere position="0.12 1.1 0.34" radius="0.04" color="#D9A441"></a-sphere>
     </a-entity>
 
-    <!-- اللوحة فوق السرير -->
+    <!-- Painting above the bed -->
     <a-box position="1.3 2.1 -4.98" width="1.4" height="0.85" depth="0.05" color="#D9A441"></a-box>
     <a-plane position="1.3 2.1 -4.95" width="1.25" height="0.7" color="#EFE3C8"></a-plane>
     <a-circle position="1.55 2.2 -4.94" radius="0.14" color="#E0704F"></a-circle>
     <a-triangle position="1.1 2 -4.93" scale="0.7 0.45 1" color="#3F6B5A"></a-triangle>
 
-    <!-- الشباك والستاير على الحائط الشمال -->
+    <!-- Window and curtains on the left wall -->
     <a-entity position="-2.98 1.7 -2.2" rotation="0 90 0">
       <a-plane width="1.6" height="1.2" material="color: #16244A; shader: flat"></a-plane>
       <a-circle position="0.4 0.3 0.01" radius="0.15" material="color: #FFF4C2; shader: flat"></a-circle>
@@ -125,21 +133,21 @@
       <a-box position="0.95 -0.15 0.08" width="0.35" height="1.8" depth="0.08" color="#B8475A"></a-box>
     </a-entity>
 
-    <!-- المكتب تحت الشباك -->
-    <a-entity position="-2.6 0 -2.2">
+    <!-- Desk under the window -->
+    <a-entity id="desk" position="-2.6 0 -2.2">
       <a-box position="0 0.75 0" width="0.7" height="0.06" depth="1.3" color="#C8955F"></a-box>
       <a-box position="0 0.36 -0.6" width="0.65" height="0.72" depth="0.05" color="#4A2E22"></a-box>
       <a-box position="0 0.36 0.6" width="0.65" height="0.72" depth="0.05" color="#4A2E22"></a-box>
       <a-box position="-0.15 0.95 0" width="0.04" height="0.32" depth="0.5" color="#1D1D24"></a-box>
       <a-box position="0.1 0.79 0" width="0.2" height="0.02" depth="0.45" color="#DADDE5"></a-box>
       <a-cylinder position="0.1 0.84 0.4" radius="0.05" height="0.12" color="#B8475A"></a-cylinder>
-      <!-- كرسي المكتب -->
+      <!-- Desk chair -->
       <a-cylinder position="0.65 0.48 0" radius="0.28" height="0.08" color="#3F6B5A"></a-cylinder>
       <a-cylinder position="0.65 0.22 0" radius="0.05" height="0.45" color="#222222"></a-cylinder>
       <a-box position="0.91 0.82 0" width="0.07" height="0.55" depth="0.45" color="#3F6B5A"></a-box>
     </a-entity>
 
-    <!-- رف الكتب على الحائط اليمين -->
+    <!-- Bookshelf on the right wall -->
     <a-entity position="2.86 1.6 -2.3">
       <a-box position="0 0 0" width="0.28" height="0.05" depth="1.4" color="#4A2E22"></a-box>
       <a-box position="0 0.21 -0.5" width="0.2" height="0.36" depth="0.09" color="#E0704F"></a-box>
@@ -148,18 +156,18 @@
       <a-sphere position="0 0.14 0.4" radius="0.11" color="#EFE3C8"></a-sphere>
     </a-entity>
 
-    <!-- الزرع -->
+    <!-- Plant -->
     <a-entity position="2.55 0 -1">
       <a-cylinder position="0 0.22 0" radius="0.22" height="0.44" color="#C4673F"></a-cylinder>
       <a-sphere position="0 0.75 0" radius="0.33" color="#3F7A52"></a-sphere>
       <a-sphere position="0.1 1.1 0" radius="0.24" color="#4C9163"></a-sphere>
     </a-entity>
 
-    <!-- الباب ورا الكاميرا -->
+    <!-- Door behind the camera -->
     <a-box position="1.5 1.1 0.97" width="1" height="2.2" depth="0.05" color="#6B4330"></a-box>
     <a-sphere position="1.15 1.05 0.9" radius="0.05" color="#D9A441"></a-sphere>
 
-    <!-- دواير الانتقال (بتظهر في VR بس) -->
+    <!-- Teleport circles (visible in VR only) -->
     <a-entity id="spots" visible="false">
       <a-circle class="spot" position="0 0.05 0.3" rotation="-90 0 0" radius="0.22" material="color: #7FE7FF; shader: flat"></a-circle>
       <a-circle class="spot" position="0 0.05 -1.6" rotation="-90 0 0" radius="0.22" material="color: #7FE7FF; shader: flat"></a-circle>
@@ -168,24 +176,118 @@
       <a-circle class="spot" position="-1.3 0.05 -0.7" rotation="-90 0 0" radius="0.22" material="color: #7FE7FF; shader: flat"></a-circle>
     </a-entity>
 
-    <!-- اللاعب -->
+    <!-- VR control panel on the front wall -->
+    <a-entity id="vrpanel" visible="false" position="0 1.3 0.97" rotation="0 180 0">
+      <a-plane class="btn" data-a="wall" position="0 0.48 0" width="0.9" height="0.2" color="#22223A">
+        <a-text value="Wall color" align="center" width="1.8" position="0 0 0.01"></a-text>
+      </a-plane>
+      <a-plane class="btn" data-a="cover" position="0 0.24 0" width="0.9" height="0.2" color="#22223A">
+        <a-text value="Bed color" align="center" width="1.8" position="0 0 0.01"></a-text>
+      </a-plane>
+      <a-plane class="btn" data-a="bed" position="0 0 0" width="0.9" height="0.2" color="#22223A">
+        <a-text value="Move bed" align="center" width="1.8" position="0 0 0.01"></a-text>
+      </a-plane>
+      <a-plane class="btn" data-a="desk" position="0 -0.24 0" width="0.9" height="0.2" color="#22223A">
+        <a-text value="Move desk" align="center" width="1.8" position="0 0 0.01"></a-text>
+      </a-plane>
+      <a-plane class="btn" data-a="wardrobe" position="0 -0.48 0" width="0.9" height="0.2" color="#22223A">
+        <a-text value="Move wardrobe" align="center" width="1.8" position="0 0 0.01"></a-text>
+      </a-plane>
+      <a-plane class="btn" data-a="reset" position="0 -0.72 0" width="0.9" height="0.2" color="#22223A">
+        <a-text value="Reset" align="center" width="1.8" position="0 0 0.01"></a-text>
+      </a-plane>
+    </a-entity>
+
+    <!-- Player -->
     <a-entity id="rig" room-move>
       <a-camera id="cam" position="0 1.6 0.4" look-controls wasd-controls="acceleration: 18">
         <a-entity id="gaze" visible="false" position="0 0 -0.8"
-          cursor="fuse: true; fuseTimeout: 1200" raycaster="objects: .spot"
+          cursor="fuse: true; fuseTimeout: 1200" raycaster="objects: .spot, .btn"
           geometry="primitive: ring; radiusInner: 0.008; radiusOuter: 0.014"
           material="color: #FFFFFF; shader: flat"
           animation__fuse="property: scale; from: 1 1 1; to: 0.3 0.3 0.3; dur: 1200; startEvents: fusing"
           animation__reset="property: scale; to: 1 1 1; dur: 100; startEvents: mouseleave, click"></a-entity>
       </a-camera>
-      <a-entity laser-hand laser-controls="hand: left" raycaster="objects: .spot"></a-entity>
-      <a-entity laser-hand laser-controls="hand: right" raycaster="objects: .spot"></a-entity>
+      <a-entity laser-hand laser-controls="hand: left" raycaster="objects: .spot, .btn"></a-entity>
+      <a-entity laser-hand laser-controls="hand: right" raycaster="objects: .spot, .btn"></a-entity>
     </a-entity>
   </a-scene>
 
+  <details id="panel" open>
+    <summary>Interactive Interior Design</summary>
+    <p>Walls</p>
+    <div id="walls"></div>
+    <p>Bed cover</p>
+    <div id="covers"></div>
+    <button data-a="bed">Move bed</button>
+    <button data-a="desk">Move desk</button>
+    <button data-a="wardrobe">Move wardrobe</button>
+    <button data-a="reset">Reset all</button>
+  </details>
+
+  <script>
+    // [side walls, back wall]; the first option is the original
+    const walls = [['#8E9BBE','#31466B'], ['#E8DCC8','#B5835A'], ['#A8BFA5','#3F6B5A'], ['#D9B8C4','#7A4E6B']];
+    const covers = ['#B8475A', '#3F6FA8', '#3F7A52', '#D9A441'];
+    // [position, rotation]; the first option is the original
+    const places = {
+      bed:  [['1.3 0 -3.8', '0 0 0'], ['1.76 0 -2.45', '0 -90 0']],
+      wardrobe: [['-2.1 0 -4.65', '0 0 0'], ['-2.65 0 -4.2', '0 90 0'], ['2.65 0 0.2', '0 -90 0']],
+      desk: [['-2.6 0 -2.2', '0 0 0'], ['-2.6 0 -0.4', '0 0 0'], ['-1.6 0 0.6', '0 90 0']]
+    };
+    const now = { wall: 0, cover: 0, bed: 0, desk: 0, wardrobe: 0 };
+    const all = q => document.querySelectorAll(q);
+
+    function show() {
+      all('.wall').forEach(w => w.setAttribute('color', walls[now.wall][0]));
+      all('.back').forEach(w => w.setAttribute('color', walls[now.wall][1]));
+      // the nightstand follows the bed (same order as the bed places)
+      const stand = [['-0.15 0 -4.65', '0 0 0'], ['2.72 0 -3.9', '0 -90 0']][now.bed];
+      document.querySelector('#nightstand').setAttribute('position', stand[0]);
+      document.querySelector('#nightstand').setAttribute('rotation', stand[1]);
+      document.querySelector('#cover').setAttribute('color', covers[now.cover]);
+      for (const id in places) {
+        const el = document.querySelector('#' + id);
+        el.setAttribute('position', places[id][now[id]][0]);
+        el.setAttribute('rotation', places[id][now[id]][1]);
+      }
+    }
+    function act(a) {
+      if (a === 'reset') {
+        Object.keys(now).forEach(k => now[k] = 0);
+        document.querySelector('#rig').setAttribute('position', '0 0 0');
+        document.querySelector('#cam').setAttribute('position', '0 1.6 0.4');
+      } else {
+        const list = a === 'wall' ? walls : a === 'cover' ? covers : places[a];
+        now[a] = (now[a] + 1) % list.length;
+      }
+      show();
+    }
+
+    // Color circles
+    [['#walls', 'wall', walls.map(w => w[1])], ['#covers', 'cover', covers]].forEach(([box, key, colors]) =>
+      colors.forEach((c, i) => {
+        const b = document.createElement('button');
+        b.className = 'dot'; b.style.background = c;
+        b.setAttribute('aria-label', key + ' color ' + (i + 1));
+        b.onclick = () => { now[key] = i; show(); };
+        document.querySelector(box).appendChild(b);
+      }));
+    all('#panel button[data-a]').forEach(b => b.onclick = () => act(b.dataset.a));
+
+    const scene = document.querySelector('a-scene');
+    all('.btn').forEach(b => b.addEventListener('click', () => { if (scene.is('vr-mode')) act(b.dataset.a); }));
+    const vrMode = on => {
+      document.querySelector('#panel').style.display = on ? 'none' : 'block';
+      document.querySelector('#vrpanel').setAttribute('visible', on);
+    };
+    scene.addEventListener('enter-vr', () => vrMode(true));
+    scene.addEventListener('exit-vr', () => vrMode(false));
+  </script>
+
   <div id="pad">
-    <span></span><button data-k="up" aria-label="قدام">▲</button><span></span>
-    <button data-k="left" aria-label="شمال">◀</button><button data-k="down" aria-label="ورا">▼</button><button data-k="right" aria-label="يمين">▶</button>
+    <span></span><button data-k="up" aria-label="Forward">▲</button><span></span>
+    <button data-k="left" aria-label="Left">◀</button><button data-k="down" aria-label="Back">▼</button><button data-k="right" aria-label="Right">▶</button>
   </div>
 </body>
 </html>
